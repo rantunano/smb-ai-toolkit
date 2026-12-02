@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-Ready Data Check · SMB AI Toolkit</title>
+<meta name="description" content="Free, no sign-up: scan your customer list, price list or inventory for duplicates, empty fields, spelling variants and bad formats before you buy an AI tool. 100% in your browser. Revisa si tus datos están listos para la IA.">
+<meta property="og:title" content="AI-Ready Data Check — is your data ready for AI?">
+<meta property="og:description" content="Scan a customer list, price list or inventory in your browser. Find duplicates, empty fields and spelling variants. Free, no sign-up.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rantunano.github.io/smb-ai-toolkit/data-ready-check/">
+<style>
+:root{
+  --paper:#f7f7f5; --card:#ffffff; --ink:#1c1c1a; --muted:#56564f; --accent:#0b5cad; --accent-ink:#ffffff; --soft:#e6eef8; --line:#d9d9d3; --focus:#c25e00;
+  --good:#2e6b30; --warn:#8a5a00; --bad:#a33a1a;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#151513; --card:#1f1f1c; --ink:#ecece6; --muted:#b4b4ab; --accent:#7db4ef; --accent-ink:#0d1b2a; --soft:#1d2c3d; --line:#3a3a35; --focus:#ffb062; --good:#8fd18f; --warn:#f0c060; --bad:#ff9a7a; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:24px 16px 48px}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:16px;background:var(--card);padding:8px 12px;z-index:9}
+header{border-bottom:3px solid var(--ink);padding-bottom:16px;margin-bottom:24px}
+.kicker{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 8px}
+h1{font-weight:800;font-size:clamp(28px,6vw,42px);line-height:1.1;margin:0}
+h2{font-size:24px;margin:0 0 8px}
+h3{font-size:18px;margin:22px 0 8px}
+.es{display:block;font-style:italic;color:var(--muted);font-weight:400;font-size:.92em}
+h1 .es,h2 .es{font-size:.55em;margin-top:6px}
+.lead{font-size:18px;max-width:64ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin:0 0 20px}
+.emo{margin-right:6px}
+label{font-weight:600}
+.hint{display:block;font-size:14px;color:var(--muted);font-weight:400}
+textarea{width:100%;min-height:150px;font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:10px;border:2px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink)}
+input[type=text],select{width:100%;min-height:44px;font:inherit;padding:8px 10px;border:2px solid var(--line);border-radius:4px;background:var(--paper);color:var(--ink)}
+input[type=file]{font:inherit;max-width:100%;min-height:44px}
+button{min-height:44px;font:inherit;font-weight:600;padding:8px 16px;border-radius:4px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.or{margin:14px 0 8px;font-weight:700}
+.status{min-height:1.4em;color:var(--muted);font-weight:600}
+.scorebox{display:flex;flex-wrap:wrap;gap:20px;align-items:center;margin:8px 0 16px}
+.score{font-size:64px;font-weight:800;line-height:1}
+.score small{font-size:22px;color:var(--muted);font-weight:600}
+.verdict{font-size:20px;font-weight:700;max-width:40ch}
+.verdict.good{color:var(--good)}.verdict.warn{color:var(--warn)}.verdict.bad{color:var(--bad)}
+.meter{height:12px;background:var(--soft);border-radius:999px;overflow:hidden;margin:4px 0 18px;border:1px solid var(--line)}
+.meter span{display:block;height:100%;background:var(--accent)}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
+.stat{border-top:3px solid var(--ink);padding-top:8px}
+.stat .n{font-size:30px;font-weight:700;line-height:1.1}
+.stat .l{font-size:14px;color:var(--muted)}
+.tablewrap{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+caption{text-align:left;font-weight:700;margin-bottom:6px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{border-bottom:2px solid var(--ink)}
+td.num{text-align:right}
+.issues{list-style:none;padding:0;margin:0}
+.issues li{border-left:6px solid var(--accent);background:var(--soft);padding:12px 14px;margin:0 0 10px;border-radius:0 6px 6px 0}
+.issues li.ok{border-left-color:var(--good);background:transparent;border:1px solid var(--line);border-left:6px solid var(--good)}
+.issues details{margin-top:6px}
+.issues summary{cursor:pointer;color:var(--accent);font-weight:600;min-height:32px}
+.issues code{font-size:14px;word-break:break-word}
+.opts{margin:10px 0}
+.check{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+.check input{width:22px;height:22px;margin-top:3px;flex:none}
+.check label{font-weight:400}
+.day{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.maprow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;border-top:1px solid var(--line);padding:12px 0}
+.maprow .what{font-weight:700;align-self:center}
+.why{list-style:none;padding:0}
+.why li{display:flex;gap:8px;margin-bottom:10px}
+.sources{font-size:14px}
+footer{border-top:3px solid var(--ink);margin-top:32px;padding-top:16px;font-size:14px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+@media print{
+  .no-print,.skip{display:none!important}
+  body{background:#fff;color:#000}
+  .card{border:none;padding:0}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+<nav aria-label="Breadcrumb" style="font-size:.9rem;margin-bottom:1rem"><a href="../">SMB AI Toolkit</a> › <span aria-current="page">AI-Ready Data Check</span></nav>
+<header>
+  <p class="kicker">SMB AI Toolkit · Free, no sign-up</p>
+  <h1><span class="emo" aria-hidden="true">🧹</span>AI-Ready Data Check
+    <span class="es" lang="es">¿Tus datos están listos para la IA?</span></h1>
+</header>
+
+<main id="main">
+  <p class="lead">AI doesn't fix the mess. It automates it. Scan your customer list, price list or inventory and see what to clean before you buy any AI tool.
+    <span class="es" lang="es">La IA no arregla el desorden: lo automatiza. Revisa tu lista de clientes, precios o inventario y ve qué limpiar antes de comprar una herramienta de IA.</span></p>
+  <p><span class="emo" aria-hidden="true">🔒</span>Your file never leaves this device. Nothing is uploaded or saved.
+    <span class="es" lang="es">Tu archivo no sale de este dispositivo. No se sube ni se guarda nada.</span></p>
+
+  <!-- STEP 1: INPUT -->
+  <section class="card" aria-labelledby="in-title">
+    <h2 id="in-title"><span class="emo" aria-hidden="true">📂</span>1. Your data <span class="es" lang="es">1. Tus datos</span></h2>
+    <p>Export one list as CSV from Excel, Google Sheets or your system (File → Download → CSV). The first row must be the column names.
+      <span class="es" lang="es">Exporta una lista como CSV desde Excel, Google Sheets o tu sistema. La primera fila deben ser los nombres de las columnas.</span></p>
+    <label for="file">Choose a CSV file <span class="hint" lang="es">Elige un archivo CSV</span></label>
+    <input id="file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+    <p class="or">or paste it here <span lang="es">/ o pégalo aquí</span></p>
+    <label for="paste">Paste rows copied from a spreadsheet <span class="hint" lang="es">Pega filas copiadas de una hoja de cálculo (con encabezados)</span></label>
+    <textarea id="paste" spellcheck="false" placeholder="name,email,phone,city&#10;Ana López,ana@mail.com,55 1234 5678,CDMX"></textarea>
+    <div class="actions no-print">
+      <button type="button" class="primary" id="scan"><span aria-hidden="true">🔍</span> Scan my data <span lang="es">/ Revisar</span></button>
+      <button type="button" id="example"><span aria-hidden="true">🧪</span> Try a messy example <span lang="es">/ Probar ejemplo</span></button>
+      <button type="button" id="reset">Clear <span lang="es">/ Borrar</span></button>
+    </div>
+    <p class="status" role="status" id="status"></p>
+  </section>
+
+  <!-- STEP 2: RESULTS -->
+  <section class="card" aria-labelledby="out-title" id="results" hidden tabindex="-1">
+    <h2 id="out-title"><span class="emo" aria-hidden="true">📊</span>2. Results <span class="es" lang="es">2. Resultados</span></h2>
+    <div class="scorebox">
+      <div class="score" id="score" aria-describedby="score-l"></div>
+      <div><div class="verdict" id="verdict"></div><div class="hint" id="score-l">AI-ready data score, out of 100 <span lang="es">· Puntaje de datos listos para IA</span></div></div>
+    </div>
+    <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+    <div class="totals" id="totals"></div>
+
+    <h3><span class="emo" aria-hidden="true">🧾</span>What to fix first <span class="es" lang="es">Qué arreglar primero</span></h3>
+    <ul class="issues" id="issues"></ul>
+
+    <div class="tablewrap" tabindex="0" role="region" aria-labelledby="ccap">
+      <table>
+        <caption id="ccap">Column by column <span class="es" lang="es">Columna por columna</span></caption>
+        <thead><tr>
+          <th scope="col">Column</th><th scope="col">Looks like</th><th scope="col">Empty</th><th scope="col">Spelling variants</th><th scope="col">Bad format</th>
+        </tr></thead>
+        <tbody id="cols"></tbody>
+      </table>
+    </div>
+
+    <h3><span class="emo" aria-hidden="true">⬇️</span>Take it with you <span class="es" lang="es">Llévatelo</span></h3>
+    <fieldset class="opts" style="border:1px solid var(--line);border-radius:8px;padding:10px 14px">
+      <legend>Clean copy options <span lang="es">/ Opciones de la copia limpia</span></legend>
+      <div class="check"><input type="checkbox" id="o-trim" checked><label for="o-trim">Remove extra spaces <span class="hint" lang="es">Quitar espacios de más</span></label></div>
+      <div class="check"><input type="checkbox" id="o-dup" checked><label for="o-dup">Remove exact duplicate rows <span class="hint" lang="es">Quitar filas idénticas</span></label></div>
+      <div class="check"><input type="checkbox" id="o-var"><label for="o-var">Unify spelling variants to the most common one (review first) <span class="hint" lang="es">Unificar variantes a la más común (revísalo antes)</span></label></div>
+    </fieldset>
+    <div class="actions no-print">
+      <button type="button" class="primary" id="dl-clean"><span aria-hidden="true">🧹</span> Download clean copy (CSV)</button>
+      <button type="button" id="dl-issues"><span aria-hidden="true">📋</span> Download issue list (CSV)</button>
+      <button type="button" id="copy"><span aria-hidden="true">📎</span> Copy summary <span lang="es">/ Copiar</span></button>
+      <button type="button" onclick="window.print()"><span aria-hidden="true">🖨️</span> Print <span lang="es">/ Imprimir</span></button>
+    </div>
+    <p class="hint">Probable duplicates are never deleted automatically: a person should decide which record to keep. <span lang="es">Los posibles duplicados nunca se borran solos: una persona debe decidir cuál conservar.</span></p>
+  </section>
+
+  <!-- STEP 3: SOURCE OF TRUTH MAP -->
+  <section class="card" aria-labelledby="map-title">
+    <h2 id="map-title"><span class="emo" aria-hidden="true">☝️</span>3. One source of truth <span class="es" lang="es">3. Una sola fuente de verdad</span></h2>
+    <p>For each kind of data, where does the "real" version live, and who owns it? If the answer is "several places", that's your first fix.
+      <span class="es" lang="es">Para cada tipo de dato: ¿dónde vive la versión "real" y quién es responsable? Si la respuesta es "en varios lados", eso es lo primero que hay que arreglar.</span></p>
+    <div id="map"></div>
+  </section>
+
+  <!-- STEP 4: ONE-WEEK PLAN -->
+  <section class="card" aria-labelledby="week-title">
+    <h2 id="week-title"><span class="emo" aria-hidden="true">🗓️</span>4. One-week data check <span class="es" lang="es">4. Revisión de datos en una semana</span></h2>
+    <p>Do this before you buy any AI tool or agent. Your progress is saved on this device.
+      <span class="es" lang="es">Hazlo antes de comprar cualquier herramienta o agente de IA. Tu avance se guarda en este dispositivo.</span></p>
+    <div id="week"></div>
+    <div class="actions no-print">
+      <button type="button" class="primary" id="dl-md"><span aria-hidden="true">⬇️</span> Download DATA-MAP.md</button>
+      <button type="button" id="copy-plan"><span aria-hidden="true">📎</span> Copy plan <span lang="es">/ Copiar plan</span></button>
+    </div>
+    <p class="status" role="status" id="status2"></p>
+  </section>
+
+  <!-- WHY -->
+  <section class="card" aria-labelledby="why-title">
+    <h2 id="why-title"><span class="emo" aria-hidden="true">🔍</span>Why data first <span class="es" lang="es">Por qué primero los datos</span></h2>
+    <ul class="why">
+      <li><span aria-hidden="true">🇲🇽</span><span>In Mexico, only 4% of organizations reach the top level of AI readiness (about 13% globally). Only 13% keep their data consistently prepared and clean, 38% have it centralized, and 19% have it connected automatically to their ERP or CRM.<sup><a href="#s1">1</a></sup></span></li>
+      <li><span aria-hidden="true">🌎</span><span>Globally, 64% of companies struggle to centralize their data.<sup><a href="#s2">2</a></sup></span></li>
+      <li><span aria-hidden="true">🗑️</span><span>63% of organizations don't have, or aren't sure they have, the right data management practices for AI. Gartner predicted that through 2026, organizations will abandon 60% of AI projects unsupported by AI-ready data.<sup><a href="#s3">3</a></sup></span></li>
+    </ul>
+    <h3 id="sources">Sources <span class="es" lang="es">Fuentes</span></h3>
+    <ol class="sources">
+      <li id="s1">Cisco AI Readiness Index Mexico (with Select; 220 organizations, mostly mid-size and large), as reported by DPL News, Oct 1, 2026. <a href="https://dplnews.com/ia-mexico-empresas-experimentan-no-siguiente-paso/">dplnews.com</a></li>
+      <li id="s2">Cisco AI Readiness Index 2025 (8,000+ AI leaders, 30 markets, 26 industries; organizations with 500+ employees). <a href="https://newsroom.cisco.com/c/r/newsroom/en/us/a/y2025/m10/cisco-ai-research-the-most-ai-ready-companies-outpace-peers-in-the-race-to-value.html">newsroom.cisco.com</a></li>
+      <li id="s3">Gartner, "Lack of AI-Ready Data Puts AI Projects at Risk" (1,203 data management leaders, July 2024), Feb 26, 2025. <a href="https://www.gartner.com/en/newsroom/press-releases/2025-02-26-lack-of-ai-ready-data-puts-ai-projects-at-risk">gartner.com</a></li>
+    </ol>
+    <p class="hint">The score is a practical heuristic for small businesses, not a certification. <span lang="es">El puntaje es una guía práctica, no una certificación.</span></p>
+  </section>
+</main>
+
+<footer>
+  <p>Part of the free <a href="../">SMB AI Toolkit</a> · MIT License · Made by Rodrigo Torres. Feedback welcome via <a href="https://github.com/rantunano/smb-ai-toolkit/discussions">GitHub Discussions</a>.</p>
+  <p>Related: <a href="../ai-readiness-check/">AI Readiness Check</a> · <a href="../hours-calculator/">Automation Hours Calculator</a></p>
+</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  var MAX_ROWS=20000, KEY="smb-data-ready-check-v1";
+  var state=null; // {headers, rows, delim, analysis}
+
+  var EXAMPLE=[
+    "Nombre,Email,Teléfono,Ciudad,Producto,Precio,RFC",
+    "Ana López,ana.lopez@gmail.com,55 1234 5678,CDMX,Caja chica,120,LOPA850101AB1",
+    "ana lopez,ana.lopez@gmail.com,5512345678,Cdmx,Caja chica,120,",
+    "Ferretería El Clavo S.A. de C.V.,ventas@elclavo.mx,(81) 8123-4567,Monterrey,Tornillo 1/4,$1.50,FEC900215XY9",
+    "Ferreteria el Clavo,ventas@elclavo,818 123 4567,monterrey,Tornillo 1/4,1.5,FEC900215XY9",
+    "Juan  Pérez,,33 3333 333,Guadalajara,Caja grande,  250 ,",
+    "Juan Pérez,juanperez@hotmail,3333333333,Guadalajara,Caja grande,250,PEJU7001",
+    "María Gómez,maria@empresa.com.mx,+52 1 55 9876 5432,Ciudad de México,Cinta,35,GOMM800505QW2",
+    "Comercial Norte,,,,Cinta,treinta y cinco,",
+    "Ana López,ana.lopez@gmail.com,55 1234 5678,CDMX,Caja chica,120,LOPA850101AB1",
+    "Luis Hernández,luis.h@empresa.com.mx,55-4444-1111,CDMX,Caja chica,,HELU920303ZZ8"
+  ].join("\n");
+
+  // ---------- CSV parsing ----------
+  function detectDelim(text){
+    var first=text.split(/\r?\n/).slice(0,5).join("\n");
+    var c={",":0,";":0,"\t":0,"|":0}, inQ=false;
+    for(var i=0;i<first.length;i++){var ch=first[i]; if(ch==='"')inQ=!inQ; else if(!inQ&&c.hasOwnProperty(ch))c[ch]++;}
+    var best=",",n=-1; Object.keys(c).forEach(function(k){if(c[k]>n){n=c[k];best=k;}}); return n>0?best:",";
+  }
+  function parseCSV(text,d){
+    var rows=[],row=[],f="",i=0,q=false,L=text.length;
+    while(i<L){
+      var ch=text[i];
+      if(q){
+        if(ch==='"'){ if(text[i+1]==='"'){f+='"';i+=2;continue;} q=false; i++; continue; }
+        f+=ch; i++; continue;
+      }
+      if(ch==='"'&&f===""){q=true;i++;continue;}
+      if(ch===d){row.push(f);f="";i++;continue;}
+      if(ch==="\r"){i++;continue;}
+      if(ch==="\n"){row.push(f);rows.push(row);row=[];f="";i++; if(rows.length>MAX_ROWS+1)break; continue;}
+      f+=ch;i++;
+    }
+    if(f!==""||row.length){row.push(f);rows.push(row);}
+    return rows.filter(function(r){return r.some(function(c){return c.trim()!=="";});});
+  }
+
+  // ---------- normalizers ----------
+  function deaccent(s){return s.normalize?s.normalize("NFD").replace(/[̀-ͯ]/g,""):s;}
+  var SUFFIX=/\b(s\.?\s?a\.?\s?p?\.?\s?i?\.?\s?(de\s+)?c\.?\s?v\.?|s\.?\s?de\s+r\.?\s?l\.?(\s+de\s+c\.?\s?v\.?)?|s\.?\s?c\.?|inc\.?|llc|ltd\.?|s\.?\s?a\.?)\s*$/i;
+  function keyText(s){return deaccent(String(s).toLowerCase()).replace(/[.,;:'"´`()\-_/]/g," ").replace(/\s+/g," ").trim();}
+  function keyName(s){var k=deaccent(String(s).toLowerCase()).trim(); k=k.replace(SUFFIX,""); return keyText(k);}
+  function digits(s){return String(s).replace(/\D/g,"");}
+  function keyPhone(s){var d=digits(s); return d.length>=10?d.slice(-10):"";}
+  function keyEmail(s){return String(s).trim().toLowerCase();}
+
+  // ---------- column typing ----------
+  var TYPES=[
+    {t:"email",re:/e-?mail|correo/i,en:"Email",es:"Correo"},
+    {t:"phone",re:/phone|tel|cel|movil|móvil|whats|telefono|teléfono/i,en:"Phone",es:"Teléfono"},
+    {t:"rfc",re:/^rfc$|\brfc\b/i,en:"RFC (tax ID)",es:"RFC"},
+    {t:"money",re:/price|precio|cost|costo|monto|amount|total|importe|subtotal|saldo/i,en:"Money",es:"Dinero"},
+    {t:"qty",re:/qty|quantity|cantidad|stock|existencia|inventario|piezas|unidades/i,en:"Quantity",es:"Cantidad"},
+    {t:"date",re:/date|fecha/i,en:"Date",es:"Fecha"},
+    {t:"name",re:/name|nombre|cliente|customer|razon|razón|empresa|company|proveedor|supplier|contacto/i,en:"Name",es:"Nombre"},
+    {t:"id",re:/^id$|sku|clave|codigo|código|folio|code/i,en:"ID / code",es:"Clave"}
+  ];
+  function typeOf(h,vals){
+    for(var i=0;i<TYPES.length;i++) if(TYPES[i].re.test(h)) return TYPES[i];
+    var ne=vals.filter(function(v){return v.trim()!=="";}).slice(0,200);
+    if(ne.length&&ne.filter(function(v){return /@/.test(v);}).length/ne.length>.6) return TYPES[0];
+    return {t:"text",en:"Text",es:"Texto"};
+  }
+  var RE_EMAIL=/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+  var RE_RFC=/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/i;
+  function badFormat(type,v){
+    var s=v.trim(); if(!s) return false;
+    if(type==="email") return !RE_EMAIL.test(s);
+    if(type==="phone"){var d=digits(s); return !(d.length===10||(d.length===12&&d.slice(0,2)==="52")||(d.length===13&&d.slice(0,3)==="521")||(d.length===11&&d[0]==="1"));}
+    if(type==="rfc") return !RE_RFC.test(s.replace(/[\s-]/g,""));
+    if(type==="money"){return !/^-?\$?\s?\d{1,3}(,\d{3})*(\.\d+)?$|^-?\$?\s?\d+(\.\d+)?$/.test(s);}
+    if(type==="qty") return !/^-?\d+(\.\d+)?$/.test(s.replace(/,/g,""));
+    if(type==="date") return isNaN(Date.parse(s))&&!/^\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}$/.test(s);
+    return false;
+  }
+  function moneyStyle(s){s=s.trim(); if(!s)return ""; return (/\$/.test(s)?"$":"")+(/,/.test(s)?",":"")+(/\.\d+$/.test(s)?".":"");}
+
+  // ---------- analysis ----------
+  function analyze(headers,rows){
+    var nC=headers.length, nR=rows.length, cols=[], issues=[];
+    var totalCells=nR*nC, empty=0, nonEmpty=0, spaceCells=0, variantCells=0, badCells=0, checkedCells=0;
+    rows.forEach(function(r){ while(r.length<nC) r.push(""); });
+
+    for(var c=0;c<nC;c++){
+      var vals=rows.map(function(r){return r[c]||"";});
+      var ty=typeOf(headers[c],vals);
+      var col={h:headers[c]||("Column "+(c+1)),type:ty,empty:0,spaces:[],variants:[],bad:[],styles:{}};
+      var groups={};
+      vals.forEach(function(v,i){
+        if(v.trim()===""){col.empty++;empty++;return;}
+        nonEmpty++;
+        if(v!==v.trim()||/\s{2,}/.test(v)){col.spaces.push(i);spaceCells++;}
+        if(["text","name"].indexOf(ty.t)>=0){
+          var k=ty.t==="name"?keyName(v):keyText(v);
+          var raw=v.trim().replace(/\s+/g," ");
+          (groups[k]=groups[k]||{}); groups[k][raw]=(groups[k][raw]||0)+1;
+        }
+        if(["email","phone","rfc","money","qty","date"].indexOf(ty.t)>=0){
+          checkedCells++;
+          if(badFormat(ty.t,v)){col.bad.push(i);badCells++;}
+          if(ty.t==="money"){var st=moneyStyle(v);col.styles[st]=(col.styles[st]||0)+1;}
+        }
+      });
+      Object.keys(groups).forEach(function(k){
+        var g=groups[k], spell=Object.keys(g);
+        if(spell.length>1){
+          spell.sort(function(a,b){return g[b]-g[a];});
+          var minor=0; spell.slice(1).forEach(function(s){minor+=g[s];});
+          variantCells+=minor;
+          col.variants.push({main:spell[0],others:spell.slice(1),count:minor});
+        }
+      });
+      cols.push(col);
+    }
+
+    // exact duplicates
+    var seen={}, exact=[];
+    rows.forEach(function(r,i){var k=r.map(function(v){return v.trim().replace(/\s+/g," ");}).join("\u0001"); if(seen[k]!=null) exact.push([seen[k],i]); else seen[k]=i;});
+    var exactSet={}; exact.forEach(function(p){exactSet[p[1]]=1;});
+
+    // probable duplicates by email / phone / name
+    var probable=[], pairSeen={};
+    function byKey(colIdx,fn,label){
+      var m={};
+      rows.forEach(function(r,i){ if(exactSet[i]) return; var k=fn(r[colIdx]||""); if(!k) return; (m[k]=m[k]||[]).push(i); });
+      Object.keys(m).forEach(function(k){ var ids=m[k]; if(ids.length>1){ var pk=ids.join(","); if(!pairSeen[pk]){pairSeen[pk]=1; probable.push({rows:ids,why:label,val:rows[ids[0]][colIdx]});} } });
+    }
+    cols.forEach(function(col,ci){
+      if(col.type.t==="email") byKey(ci,keyEmail,"same email");
+      if(col.type.t==="phone") byKey(ci,keyPhone,"same phone");
+      if(col.type.t==="rfc") byKey(ci,function(v){return v.replace(/[\s-]/g,"").toUpperCase();},"same RFC");
+    });
+    var nameCol=cols.findIndex(function(c){return c.type.t==="name";});
+    if(nameCol>=0) byKey(nameCol,keyName,"same name");
+    // a name column that is really a product list would flag repeats; only count name dupes if spellings differ OR other key matches
+    var probRows={}; probable.forEach(function(p){p.rows.slice(1).forEach(function(i){probRows[i]=1;});});
+    var probCount=Object.keys(probRows).length;
+
+    // score
+    var emptyRate=totalCells?empty/totalCells:0;
+    var dupRate=nR?(exact.length+probCount)/nR:0;
+    var consRate=nonEmpty?(variantCells+spaceCells)/nonEmpty:0;
+    var badRate=checkedCells?badCells/checkedCells:0;
+    var mixed=cols.some(function(c){return c.type.t==="money"&&Object.keys(c.styles).length>1;});
+    var pComp=Math.min(35,emptyRate*35*2.5);
+    var pDup=Math.min(30,dupRate*30*3);
+    var pCons=Math.min(20,consRate*20*5);
+    var pFmt=Math.min(15,badRate*15*3+(mixed?3:0));
+    var score=Math.max(0,Math.round(100-pComp-pDup-pCons-pFmt));
+
+    return {headers:headers,rows:rows,cols:cols,exact:exact,probable:probable,probCount:probCount,
+      empty:empty,totalCells:totalCells,spaceCells:spaceCells,variantCells:variantCells,badCells:badCells,checkedCells:checkedCells,
+      score:score,parts:{comp:35-pComp,dup:30-pDup,cons:20-pCons,fmt:15-pFmt},mixed:mixed};
+  }
+
+  // ---------- rendering ----------
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];});}
+  function pct(a,b){return b?Math.round(a/b*1000)/10+"%":"0%";}
+  function rn(i){return i+2;} // spreadsheet row number (header = row 1)
+  function rowList(arr){var s=arr.slice(0,12).map(function(i){return rn(i);}).join(", "); return s+(arr.length>12?" … (+"+(arr.length-12)+")":"");}
+
+  function render(a){
+    var verdict,cls;
+    if(a.score>=85){verdict="Ready to connect to an AI tool. Keep one owner for it.";cls="good";}
+    else if(a.score>=65){verdict="Close. Fix the items below before you connect any AI tool.";cls="warn";}
+    else {verdict="Not ready yet. An AI tool would automate these errors.";cls="bad";}
+    var vEs={good:"Lista para conectar a una herramienta de IA. Que tenga un responsable.",warn:"Cerca. Arregla lo de abajo antes de conectar IA.",bad:"Aún no. Una herramienta de IA automatizaría estos errores."}[cls];
+    $("score").innerHTML=a.score+"<small>/100</small>";
+    $("verdict").className="verdict "+cls;
+    $("verdict").innerHTML=esc(verdict)+'<span class="es" lang="es">'+esc(vEs)+'</span>';
+    $("meter").style.width=a.score+"%";
+    $("totals").innerHTML=
+      stat(a.rows.length.toLocaleString(),"rows scanned","filas revisadas")+
+      stat(pct(a.empty,a.totalCells),"empty cells","celdas vacías")+
+      stat((a.exact.length+a.probCount).toLocaleString(),"duplicate or probable duplicate rows","filas duplicadas o posibles")+
+      stat((a.variantCells+a.badCells).toLocaleString(),"cells with spelling variants or bad format","celdas con variantes o formato malo");
+
+    var out=[];
+    if(a.exact.length) out.push(issue("👯","Exact duplicate rows: "+a.exact.length,"Filas idénticas: "+a.exact.length,
+      "These rows are identical to an earlier row. Safe to remove (the clean copy does it).",
+      "Son idénticas a otra fila anterior. Se pueden quitar (la copia limpia lo hace).",
+      "Rows / filas: "+a.exact.slice(0,12).map(function(p){return rn(p[1])+" = "+rn(p[0]);}).join(", ")+(a.exact.length>12?" …":"")));
+    if(a.probable.length) out.push(issue("🕵️","Probable duplicates: "+a.probable.length+" groups","Posibles duplicados: "+a.probable.length+" grupos",
+      "Same customer or product written twice (same email, phone, RFC, or the same name spelled differently). Merge them by hand and keep the most complete record.",
+      "El mismo cliente o producto capturado dos veces. Únelos a mano y conserva el registro más completo.",
+      a.probable.slice(0,15).map(function(p){return "Rows "+p.rows.map(rn).join(" + ")+" — "+p.why+": "+p.val;}).join("\n")+(a.probable.length>15?"\n…":"")));
+    var emptyCols=a.cols.filter(function(c){return c.empty/a.rows.length>=.1;}).sort(function(x,y){return y.empty-x.empty;});
+    if(emptyCols.length) out.push(issue("🕳️","Columns with many blanks: "+emptyCols.length,"Columnas con muchos vacíos: "+emptyCols.length,
+      "Decide if each column is required. If it is, fill it; if nobody uses it, delete it.",
+      "Decide si cada columna es obligatoria. Si sí, llénala; si nadie la usa, bórrala.",
+      emptyCols.map(function(c){return c.h+": "+pct(c.empty,a.rows.length)+" empty";}).join("\n")));
+    var varCols=a.cols.filter(function(c){return c.variants.length;});
+    if(varCols.length) out.push(issue("🔤","Same value, written different ways: "+a.variantCells+" cells","Mismo valor escrito de varias formas: "+a.variantCells+" celdas",
+      "Pick one spelling for each value (e.g. one way to write a city or a customer) and use a dropdown so it stays that way.",
+      "Elige una sola forma de escribir cada valor y usa una lista desplegable para que no vuelva a pasar.",
+      varCols.map(function(c){return c.h+":\n"+c.variants.slice(0,8).map(function(v){return '  "'+v.main+'" vs "'+v.others.join('", "')+'"';}).join("\n")+(c.variants.length>8?"\n  …":"");}).join("\n")));
+    var badCols=a.cols.filter(function(c){return c.bad.length;});
+    if(badCols.length) out.push(issue("⚠️","Bad format: "+a.badCells+" cells","Formato incorrecto: "+a.badCells+" celdas",
+      "Emails without a domain, phones without 10 digits, RFCs with the wrong length, prices written as text.",
+      "Correos sin dominio, teléfonos sin 10 dígitos, RFC con longitud incorrecta, precios escritos como texto.",
+      badCols.map(function(c){return c.h+" ("+c.type.en+"): rows "+rowList(c.bad)+'\n  e.g. "'+a.rows[c.bad[0]][a.cols.indexOf(c)]+'"';}).join("\n")));
+    if(a.mixed) out.push(issue("💲","Prices written in mixed styles","Precios escritos en estilos mezclados",
+      "Some prices have $ or commas and others don't. Store numbers only, and format them on screen.",
+      "Unos precios llevan $ o comas y otros no. Guarda solo números y dales formato al mostrarlos.",""));
+    if(a.spaceCells) out.push(issue("␣","Extra spaces: "+a.spaceCells+" cells","Espacios de más: "+a.spaceCells+" celdas",
+      "Invisible, but a double space or a space at the end makes the same name look like two people to a machine. The clean copy fixes it.",
+      "No se ven, pero para una máquina son dos personas distintas. La copia limpia lo corrige.",""));
+    if(!out.length) out.push('<li class="ok"><strong><span aria-hidden="true">✅</span> No problems found in this file.</strong><span class="es" lang="es">No encontramos problemas en este archivo.</span> Now check that this is the only copy, and who owns it (step 3).</li>');
+    $("issues").innerHTML=out.join("");
+
+    $("cols").innerHTML=a.cols.map(function(c){
+      return "<tr><th scope=\"row\">"+esc(c.h)+"</th><td>"+esc(c.type.en)+' <i lang="es">'+esc(c.type.es)+"</i></td><td class=\"num\">"+pct(c.empty,a.rows.length)+"</td><td class=\"num\">"+(c.variants.reduce(function(s,v){return s+v.count;},0)||"–")+"</td><td class=\"num\">"+(c.bad.length||"–")+"</td></tr>";
+    }).join("");
+  }
+  function stat(n,en,es){return '<div class="stat"><div class="n">'+n+'</div><div class="l">'+en+' <i lang="es">'+es+'</i></div></div>';}
+  function issue(emo,en,es,what,whatEs,detail){
+    return '<li><strong><span aria-hidden="true">'+emo+'</span> '+esc(en)+'</strong><span class="es" lang="es">'+esc(es)+'</span>'+
+      '<div>'+esc(what)+'<span class="es" lang="es">'+esc(whatEs)+'</span></div>'+
+      (detail?'<details><summary>Show rows <span lang="es">/ Ver filas</span></summary><pre style="white-space:pre-wrap;margin:6px 0 0"><code>'+esc(detail)+'</code></pre></details>':'')+'</li>';
+  }
+
+  // ---------- actions ----------
+  function setStatus(t,id){$(id||"status").textContent=t;}
+  function run(text,label){
+    text=String(text||"").replace(/^﻿/,"");
+    if(!text.trim()){setStatus("Add a file or paste your data first. / Primero agrega un archivo o pega tus datos.");return;}
+    var d=detectDelim(text), all=parseCSV(text,d);
+    if(all.length<2){setStatus("We need a header row and at least one data row. / Se necesita una fila de encabezados y al menos una de datos.");return;}
+    var headers=all[0].map(function(h){return h.trim();}), rows=all.slice(1,MAX_ROWS+1);
+    var a=analyze(headers,rows);
+    state={delim:d,a:a};
+    render(a);
+    $("results").hidden=false;
+    setStatus("Scanned "+rows.length+" rows × "+headers.length+" columns"+(label?" from "+label:"")+(all.length-1>MAX_ROWS?" (first "+MAX_ROWS+" rows only)":"")+". Score: "+a.score+"/100. / Revisado. Puntaje: "+a.score+"/100.");
+    $("results").focus();
+  }
+  $("scan").addEventListener("click",function(){
+    var f=$("file").files[0];
+    if(f){var r=new FileReader(); r.onload=function(){run(r.result,f.name);}; r.onerror=function(){setStatus("Could not read the file. / No se pudo leer el archivo.");}; r.readAsText(f,"utf-8");}
+    else run($("paste").value);
+  });
+  $("file").addEventListener("change",function(){ if(this.files[0]) $("scan").click(); });
+  $("example").addEventListener("click",function(){$("file").value="";$("paste").value=EXAMPLE;run(EXAMPLE,"the example");});
+  $("reset").addEventListener("click",function(){$("file").value="";$("paste").value="";state=null;$("results").hidden=true;setStatus("Cleared. / Borrado.");$("file").focus();});
+
+  function q(v){v=String(v==null?"":v); return /[",\n\r;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+  function download(name,text,type){
+    var blob=new Blob(["﻿"+text],{type:type||"text/csv;charset=utf-8"});
+    var el=document.createElement("a"); el.href=URL.createObjectURL(blob); el.download=name;
+    document.body.appendChild(el); el.click(); el.remove(); setTimeout(function(){URL.revokeObjectURL(el.href);},1000);
+  }
+  $("dl-clean").addEventListener("click",function(){
+    if(!state) return; var a=state.a, trim=$("o-trim").checked, dd=$("o-dup").checked, uv=$("o-var").checked;
+    var maps=a.cols.map(function(c){var m={}; c.variants.forEach(function(v){v.others.forEach(function(o){m[o]=v.main;});}); return m;});
+    var seen={}, out=[a.headers.map(q).join(",")], removed=0;
+    a.rows.forEach(function(r){
+      var row=r.map(function(v,ci){var x=v; if(trim||uv) x=x.trim().replace(/\s+/g," "); if(uv&&maps[ci][x]) x=maps[ci][x]; return x;});
+      var k=row.map(function(v){return v.trim().replace(/\s+/g," ");}).join("\u0001");
+      if(dd&&seen[k]){removed++;return;} seen[k]=1; out.push(row.map(q).join(","));
+    });
+    download("clean-copy.csv",out.join("\r\n"));
+    setStatus("Clean copy downloaded"+(removed?" ("+removed+" exact duplicates removed)":"")+". Check it before replacing your original. / Copia limpia descargada. Revísala antes de reemplazar tu original.");
+  });
+  $("dl-issues").addEventListener("click",function(){
+    if(!state) return; var a=state.a, out=[["Row","Column","Issue","Value"].map(q).join(",")];
+    a.exact.forEach(function(p){out.push([rn(p[1]),"(all)","Exact duplicate of row "+rn(p[0]),""].map(q).join(","));});
+    a.probable.forEach(function(p){p.rows.slice(1).forEach(function(i){out.push([rn(i),"(record)","Probable duplicate of row "+rn(p.rows[0])+" ("+p.why+")",p.val].map(q).join(","));});});
+    a.cols.forEach(function(c,ci){
+      c.bad.forEach(function(i){out.push([rn(i),c.h,"Bad format ("+c.type.en+")",a.rows[i][ci]].map(q).join(","));});
+      c.spaces.forEach(function(i){out.push([rn(i),c.h,"Extra spaces",a.rows[i][ci]].map(q).join(","));});
+      a.rows.forEach(function(r,i){if(!String(r[ci]).trim()) out.push([rn(i),c.h,"Empty",""].map(q).join(","));});
+      c.variants.forEach(function(v){out.push(["",c.h,"Spelling variants of \""+v.main+"\"",v.others.join(" | ")].map(q).join(","));});
+    });
+    download("data-issues.csv",out.join("\r\n"));
+    setStatus("Issue list downloaded. / Lista de problemas descargada.");
+  });
+  $("copy").addEventListener("click",function(){
+    if(!state) return; var a=state.a;
+    var t=["AI-Ready Data Check — "+new Date().toLocaleDateString(),
+      "Score: "+a.score+"/100 · "+a.rows.length+" rows",
+      "Empty cells: "+pct(a.empty,a.totalCells),
+      "Exact duplicates: "+a.exact.length+" · Probable duplicates: "+a.probable.length+" groups",
+      "Spelling variants: "+a.variantCells+" cells · Bad format: "+a.badCells+" cells · Extra spaces: "+a.spaceCells+" cells",
+      "","https://rantunano.github.io/smb-ai-toolkit/data-ready-check/"].join("\n");
+    copyText(t,"status");
+  });
+  function copyText(t,id){
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){setStatus("Copied. / Copiado.",id);},function(){setStatus("Could not copy. / No se pudo copiar.",id);});
+    else setStatus("Copy not supported in this browser. / Tu navegador no permite copiar.",id);
+  }
+
+  // ---------- source of truth map + week plan (saved locally) ----------
+  var KINDS=[
+    {k:"customers",en:"Customers",es:"Clientes",emo:"👥"},
+    {k:"prices",en:"Prices",es:"Precios",emo:"🏷️"},
+    {k:"inventory",en:"Inventory",es:"Inventario",emo:"📦"},
+    {k:"invoices",en:"Invoices",es:"Facturas",emo:"🧾"},
+    {k:"suppliers",en:"Suppliers",es:"Proveedores",emo:"🚚"}
+  ];
+  var PLACES=[["","Choose… / Elige…"],["system","A system (ERP, CRM, POS) / Un sistema"],["sheet","One spreadsheet / Una hoja de cálculo"],["several","Several places / Varios lados"],["paper","Paper or notebook / Papel"],["phone","Someone's phone or WhatsApp / El teléfono de alguien"],["head","Someone's head / La memoria de alguien"]];
+  var WEEK=[
+    {d:"Day 1 · Día 1",en:"Pick the one process you want AI to help with. List every file and system it touches.",es:"Elige el proceso donde quieres que ayude la IA. Lista cada archivo y sistema que toca."},
+    {d:"Day 2 · Día 2",en:"Choose one source of truth for each kind of data: one customer list, one price list, one inventory.",es:"Elige una sola fuente de verdad: una lista de clientes, una de precios, un inventario."},
+    {d:"Day 3 · Día 3",en:"Clean the top 100 rows: duplicates, empty fields, old prices, names written three ways (use the scan above).",es:"Limpia las primeras 100 filas: duplicados, vacíos, precios viejos, nombres escritos de tres formas."},
+    {d:"Day 4 · Día 4",en:"Map how data moves between systems. If someone copies and pastes, that's your first fix, and it may not need AI.",es:"Dibuja cómo se mueven los datos. Si alguien copia y pega, eso es lo primero a arreglar, y quizá no necesita IA."},
+    {d:"Day 5 · Día 5",en:"Decide who can see what, before an AI tool can see everything.",es:"Decide quién puede ver qué, antes de que una herramienta de IA pueda verlo todo."},
+    {d:"Day 6 · Día 6",en:"Write your baseline today: errors, hours, or response time. It's how you'll know if the tool paid off.",es:"Anota tu línea base hoy: errores, horas o tiempo de respuesta. Así sabrás si la herramienta valió la pena."}
+  ];
+  var saved={map:{},week:{}};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||"null")||saved;}catch(e){}
+  saved.map=saved.map||{}; saved.week=saved.week||{};
+  function persist(){try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}}
+
+  $("map").innerHTML=KINDS.map(function(k){
+    var v=saved.map[k.k]||{};
+    return '<div class="maprow" role="group" aria-labelledby="m-'+k.k+'"><div class="what" id="m-'+k.k+'"><span aria-hidden="true">'+k.emo+'</span> '+k.en+' <i lang="es">'+k.es+'</i></div>'+
+      '<div><label for="w-'+k.k+'">Where it lives <span class="hint" lang="es">Dónde vive</span></label><select id="w-'+k.k+'" data-k="'+k.k+'" data-f="where">'+
+      PLACES.map(function(p){return '<option value="'+p[0]+'"'+(v.where===p[0]?" selected":"")+'>'+p[1]+'</option>';}).join("")+'</select></div>'+
+      '<div><label for="o-'+k.k+'">Owner <span class="hint" lang="es">Responsable</span></label><input type="text" id="o-'+k.k+'" data-k="'+k.k+'" data-f="owner" autocomplete="off" value="'+esc(v.owner||"")+'"></div>'+
+      '<div><label for="c-'+k.k+'">Last cleaned <span class="hint" lang="es">Última limpieza</span></label><input type="text" id="c-'+k.k+'" data-k="'+k.k+'" data-f="cleaned" autocomplete="off" placeholder="e.g. never / nunca" value="'+esc(v.cleaned||"")+'"></div></div>';
+  }).join("");
+  $("map").addEventListener("input",function(e){var t=e.target,k=t.getAttribute("data-k"),f=t.getAttribute("data-f"); if(!k)return; (saved.map[k]=saved.map[k]||{})[f]=t.value; persist();});
+  $("map").addEventListener("change",function(e){var t=e.target,k=t.getAttribute("data-k"),f=t.getAttribute("data-f"); if(!k)return; (saved.map[k]=saved.map[k]||{})[f]=t.value; persist();});
+
+  $("week").innerHTML=WEEK.map(function(w,i){
+    return '<div class="check"><input type="checkbox" id="wk'+i+'" data-i="'+i+'"'+(saved.week[i]?" checked":"")+'><label for="wk'+i+'"><span class="day">'+w.d+'</span><br>'+esc(w.en)+'<span class="es" lang="es">'+esc(w.es)+'</span></label></div>';
+  }).join("");
+  $("week").addEventListener("change",function(e){var i=e.target.getAttribute("data-i"); if(i==null)return; saved.week[i]=e.target.checked; persist();
+    var n=WEEK.filter(function(_,j){return saved.week[j];}).length; setStatus(n+" of 6 steps done. / "+n+" de 6 pasos listos.","status2");});
+
+  function planMd(){
+    var place={}; PLACES.forEach(function(p){place[p[0]]=p[1];});
+    var L=["# DATA-MAP — AI-ready data check","","_Generated "+new Date().toISOString().slice(0,10)+" with https://rantunano.github.io/smb-ai-toolkit/data-ready-check/_",""];
+    if(state) L.push("**Last scan:** "+state.a.score+"/100 on "+state.a.rows.length+" rows ("+pct(state.a.empty,state.a.totalCells)+" empty cells, "+(state.a.exact.length+state.a.probCount)+" duplicate rows, "+state.a.variantCells+" spelling variants, "+state.a.badCells+" bad-format cells).","");
+    L.push("## One source of truth / Una sola fuente de verdad","","| Data | Where it lives | Owner | Last cleaned |","|---|---|---|---|");
+    KINDS.forEach(function(k){var v=saved.map[k.k]||{}; L.push("| "+k.en+" / "+k.es+" | "+(v.where?place[v.where]:"—")+" | "+(v.owner||"—")+" | "+(v.cleaned||"—")+" |");});
+    L.push("","## One-week data check / Revisión en una semana","");
+    WEEK.forEach(function(w,i){L.push("- ["+(saved.week[i]?"x":" ")+"] **"+w.d+"** — "+w.en+" _"+w.es+"_");});
+    L.push("","> AI doesn't fix the mess. It automates it. / La IA no arregla el desorden: lo automatiza.");
+    return L.join("\n");
+  }
+  $("dl-md").addEventListener("click",function(){download("DATA-MAP.md",planMd(),"text/markdown;charset=utf-8");setStatus("DATA-MAP.md downloaded. / Descargado.","status2");});
+  $("copy-plan").addEventListener("click",function(){copyText(planMd(),"status2");});
+})();
+</script>
+</body>
+</html>
